@@ -34,6 +34,7 @@ class SqlRecursoRepository(RecursoRepository):
                 estado_fisico=recurso.ficha_tecnica.estado_fisico,
                 foto_url=recurso.ficha_tecnica.foto_url,
                 especificaciones=dict(recurso.ficha_tecnica.especificaciones),
+                dias_habiles_colchon=recurso.dias_habiles_colchon,
             )
             self._session.add(model)
         else:
@@ -48,6 +49,7 @@ class SqlRecursoRepository(RecursoRepository):
             model.estado_fisico = recurso.ficha_tecnica.estado_fisico
             model.foto_url = recurso.ficha_tecnica.foto_url
             model.especificaciones = dict(recurso.ficha_tecnica.especificaciones)
+            model.dias_habiles_colchon = recurso.dias_habiles_colchon
         self._session.flush()
 
     def obtener_por_id(self, id: UUID) -> Recurso | None:
@@ -99,4 +101,5 @@ class SqlRecursoRepository(RecursoRepository):
             categoria=model.categoria,
             estado=model.estado,
             ficha_tecnica=ficha,
+            dias_habiles_colchon=int(model.dias_habiles_colchon or 0),
         )

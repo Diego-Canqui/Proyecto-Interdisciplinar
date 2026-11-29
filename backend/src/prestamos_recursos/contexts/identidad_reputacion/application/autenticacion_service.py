@@ -113,6 +113,8 @@ class AutenticacionService:
 
         payload = {
             "sub": str(usuario.id),
+            "nombre": usuario.nombre,
+            "correo": usuario.correo,
             "roles": roles_str,
             "exp": expiracion,
             "iat": ahora,

@@ -30,6 +30,7 @@ class RecursoApplicationService:
         estado_fisico: str = "",
         foto_url: str = "",
         especificaciones: dict[str, Any] | None = None,
+        dias_habiles_colchon: int = 0,
     ) -> UUID:
         ficha = FichaTecnica(
             marca=marca,
@@ -50,6 +51,7 @@ class RecursoApplicationService:
             categoria=categoria,
             estado=EstadoRecurso.DISPONIBLE,
             ficha_tecnica=ficha,
+            dias_habiles_colchon=dias_habiles_colchon,
         )
         self._recurso_repository.guardar(recurso)
         return recurso.id
@@ -81,6 +83,7 @@ class RecursoApplicationService:
         estado_fisico: str = "",
         foto_url: str = "",
         especificaciones: dict[str, Any] | None = None,
+        dias_habiles_colchon: int = 0,
     ) -> RecursoDTO:
         recurso = self._recurso_repository.obtener_por_id(id_recurso)
         if not recurso:
@@ -96,12 +99,17 @@ class RecursoApplicationService:
         )
         if not ficha.es_valida():
             raise ValueError("La ficha técnica proporcionada no es válida.")
-        recurso.nombre = nombre
-        recurso.descripcion = descripcion
-        recurso.categoria = categoria
-        recurso.ficha_tecnica = ficha
-        self._recurso_repository.guardar(recurso)
-        return self._to_dto(recurso)
+        recurso_validado = Recurso(
+            id=recurso.id,
+            nombre=nombre,
+            descripcion=descripcion,
+            categoria=categoria,
+            estado=recurso.estado,
+            ficha_tecnica=ficha,
+            dias_habiles_colchon=dias_habiles_colchon,
+        )
+        self._recurso_repository.guardar(recurso_validado)
+        return self._to_dto(recurso_validado)
 
     def actualizar_estado(self, id_recurso: UUID, nuevo_estado: EstadoRecurso) -> None:
         recurso = self._recurso_repository.obtener_por_id(id_recurso)
@@ -135,6 +143,7 @@ class RecursoApplicationService:
             estado_fisico=ficha.estado_fisico,
             foto_url=ficha.foto_url,
             especificaciones=dict(ficha.especificaciones),
+            dias_habiles_colchon=recurso.dias_habiles_colchon,
         )
 
 

@@ -24,6 +24,7 @@ from prestamos_recursos.contexts.reservas.domain.repositories.reserva_repository
 from prestamos_recursos.contexts.reservas.domain.services.algoritmo_prioridad_service import (
     AlgoritmoPrioridadService,
 )
+from prestamos_recursos.shared.calendario import sumar_dias_habiles
 
 if TYPE_CHECKING:
     from prestamos_recursos.contexts.catalogo.application.services import (
@@ -291,8 +292,36 @@ class ReservaService:
         local = Reserva._a_utc(fecha).astimezone(zona)
         return local.strftime("%d/%m/%Y a las %H:%M")
 
+    def _obtener_dias_habiles_colchon(self, recurso_id: UUID) -> int:
+        """Obtiene los días hábiles de colchón configurados para el recurso (0 por defecto)."""
+        if self._catalogo_service is None or not hasattr(
+            self._catalogo_service, "obtener_por_id"
+        ):
+            return 0
+        try:
+            recurso = self._catalogo_service.obtener_por_id(recurso_id)
+        except Exception:  # noqa: BLE001
+            return 0
+        if recurso is None:
+            return 0
+        valor = getattr(recurso, "dias_habiles_colchon", 0)
+        try:
+            return max(0, int(valor or 0))
+        except (TypeError, ValueError):
+            return 0
+
+    @staticmethod
+    def _texto_colchon(dias_habiles_colchon: int) -> str:
+        if dias_habiles_colchon <= 0:
+            return ""
+        unidad = "día hábil" if dias_habiles_colchon == 1 else "días hábiles"
+        return f" (incluye {dias_habiles_colchon} {unidad} de revisión/alistamiento)"
+
     def _verificar_conflicto_prestamos_en_curso(
-        self, reserva: Reserva, instante_actual: datetime
+        self,
+        reserva: Reserva,
+        instante_actual: datetime,
+        dias_habiles_colchon: int = 0,
     ) -> None:
         """Rechaza la reserva si el recurso tiene un préstamo en curso que se cruza con el horario."""
         if self._prestamo_service is None or not hasattr(
@@ -308,6 +337,13 @@ class ReservaService:
 
         r_inicio = Reserva._a_utc(reserva.fecha_inicio)
         r_fin = Reserva._a_utc(reserva.fecha_fin)
+        r_fin_efectivo = (
+            sumar_dias_habiles(
+                r_fin, dias_habiles_colchon, zona_horaria=settings.zona_horaria_negocio
+            )
+            if dias_habiles_colchon > 0
+            else r_fin
+        )
         solapados = []
         for prestamo in prestamos_en_curso:
             p_inicio = Reserva._a_utc(prestamo.fecha_inicio)
@@ -317,14 +353,22 @@ class ReservaService:
                     "el recurso actual está en uso y tiene una devolución pendiente; "
                     "inténtalo nuevamente cuando sea devuelto"
                 )
-            if r_inicio < p_fin and p_inicio < r_fin:
-                solapados.append(p_fin)
+            p_fin_efectivo = (
+                sumar_dias_habiles(
+                    p_fin, dias_habiles_colchon, zona_horaria=settings.zona_horaria_negocio
+                )
+                if dias_habiles_colchon > 0
+                else p_fin
+            )
+            if r_inicio < p_fin_efectivo and p_inicio < r_fin_efectivo:
+                solapados.append(p_fin_efectivo)
 
         if solapados:
             disponible_desde = max(solapados)
             raise ValueError(
                 "el recurso está siendo usado; puedes reservarlo desde el "
                 f"{self._formatear_fecha_local(disponible_desde)}"
+                f"{self._texto_colchon(dias_habiles_colchon)}"
             )
 
     def crear_reserva(
@@ -347,25 +391,43 @@ class ReservaService:
             for otra in reservas_activas
             if otra.estado in {EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA}
         ]
+        colchon = self._obtener_dias_habiles_colchon(reserva.recurso_id)
+        zona = settings.zona_horaria_negocio
         if any(
-            otra.usuario_id == reserva.usuario_id and reserva.se_superpone_con(otra)
+            otra.usuario_id == reserva.usuario_id
+            and reserva.se_superpone_con(
+                otra, dias_habiles_colchon=colchon, zona_horaria=zona
+            )
             for otra in reservas_activas
         ):
             raise ValueError("ya tienes una reserva activa para este recurso en ese horario")
 
         self._verificar_limite_operaciones_simultaneas(datos.usuario_id)
-        self._verificar_conflicto_prestamos_en_curso(reserva, instante_actual)
+        self._verificar_conflicto_prestamos_en_curso(
+            reserva, instante_actual, dias_habiles_colchon=colchon
+        )
 
         solapadas = [
             otra
             for otra in reservas_activas
-            if otra.estado == EstadoReserva.CONFIRMADA and reserva.se_superpone_con(otra)
+            if otra.estado == EstadoReserva.CONFIRMADA
+            and reserva.se_superpone_con(
+                otra, dias_habiles_colchon=colchon, zona_horaria=zona
+            )
         ]
         if solapadas:
-            fin_mas_tardio = max(Reserva._a_utc(otra.fecha_fin) for otra in solapadas)
+            fin_mas_tardio = max(
+                sumar_dias_habiles(
+                    Reserva._a_utc(otra.fecha_fin), colchon, zona_horaria=zona
+                )
+                if colchon > 0
+                else Reserva._a_utc(otra.fecha_fin)
+                for otra in solapadas
+            )
             raise ValueError(
                 "el recurso ya tiene una reserva confirmada en ese horario; "
                 f"puedes prestarte desde el {self._formatear_fecha_local(fin_mas_tardio)}"
+                f"{self._texto_colchon(colchon)}"
             )
 
         if estado_recurso != "EN_USO":
@@ -393,10 +455,14 @@ class ReservaService:
             reserva.recurso_id
         )
         self._sincronizar_lista(reservas_activas)
+        colchon = self._obtener_dias_habiles_colchon(reserva.recurso_id)
+        zona = settings.zona_horaria_negocio
         if any(
             otra.id != reserva.id
             and otra.estado == EstadoReserva.CONFIRMADA
-            and reserva.se_superpone_con(otra)
+            and reserva.se_superpone_con(
+                otra, dias_habiles_colchon=colchon, zona_horaria=zona
+            )
             for otra in reservas_activas
         ):
             raise ValueError("el recurso ya tiene una reserva confirmada en ese horario")
@@ -484,8 +550,15 @@ class ReservaService:
         }
         ordenadas = self._prioridad_service.ordenar_cola_espera(pendientes, puntajes)
 
+        colchon = self._obtener_dias_habiles_colchon(id_recurso)
+        zona = settings.zona_horaria_negocio
         for candidata in ordenadas:
-            if any(candidata.se_superpone_con(otra) for otra in confirmadas):
+            if any(
+                candidata.se_superpone_con(
+                    otra, dias_habiles_colchon=colchon, zona_horaria=zona
+                )
+                for otra in confirmadas
+            ):
                 continue
             try:
                 self._verificar_elegibilidad_usuario(candidata.usuario_id)

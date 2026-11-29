@@ -68,8 +68,15 @@ const crearEstadoFormularioInicial = () => ({
   color: "",
   estado_fisico: "OPERATIVO",
   foto_url: "",
+  dias_habiles_colchon: 0,
   especificaciones: [],
 });
+
+const formatearTextoColchon = (dias) => {
+  const n = Number(dias) || 0;
+  if (n <= 0) return "";
+  return n === 1 ? "1 día hábil" : `${n} días hábiles`;
+};
 
 const convertirEspecificacionesALista = (especificacionesObj) =>
   Object.entries(especificacionesObj || {}).map(([clave, valor]) => ({
@@ -121,6 +128,7 @@ const construirPayloadRecurso = (formulario) => {
     color: ocultarCamposHardware ? null : normalizarTextoOpcional(formulario.color),
     estado_fisico: (formulario.estado_fisico || "").trim(),
     foto_url: (formulario.foto_url || "").trim(),
+    dias_habiles_colchon: Math.max(0, Math.min(7, Number.parseInt(formulario.dias_habiles_colchon, 10) || 0)),
     especificaciones,
   };
 };
@@ -324,6 +332,30 @@ function FormularioRecurso({
               onChange={(e) => onChange({ ...valores, foto_url: e.target.value })}
               placeholder="https://ejemplo.com/foto.jpg"
             />
+          </div>
+
+          <div className="campo">
+            <label className="campo__etiqueta" htmlFor={`${idPrefix}-colchon`}>
+              Colchón de revisión (días hábiles)
+            </label>
+            <input
+              id={`${idPrefix}-colchon`}
+              type="number"
+              min={0}
+              max={7}
+              step={1}
+              className="campo__control"
+              value={valores.dias_habiles_colchon ?? 0}
+              onChange={(e) =>
+                onChange({
+                  ...valores,
+                  dias_habiles_colchon: e.target.value === "" ? 0 : Number(e.target.value),
+                })
+              }
+            />
+            <span className="campo__ayuda">
+              0 = rotación inmediata (libros/accesorios). 1+ = días hábiles de revisión entre reservas (equipos complejos).
+            </span>
           </div>
         </div>
 
@@ -599,6 +631,7 @@ export default function BuscarRecursosPage() {
       color: origen.color || "",
       estado_fisico: origen.estado_fisico || "OPERATIVO",
       foto_url: origen.foto_url || "",
+      dias_habiles_colchon: Number(origen.dias_habiles_colchon || 0),
       especificaciones: convertirEspecificacionesALista(origen.especificaciones),
     });
     requestAnimationFrame(() => {
@@ -820,8 +853,13 @@ export default function BuscarRecursosPage() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem" }}>
                     <div>
                       <h3 style={{ fontSize: "1.05rem", margin: "0 0 0.25rem 0" }}>{r.nombre}</h3>
-                      <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--texto-secundario, #64748b)" }}>
-                        {r.categoria}
+                      <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--texto-secundario, #64748b)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
+                        <span>{r.categoria}</span>
+                        {r.dias_habiles_colchon > 0 && (
+                          <span className="insignia insignia--aviso" title="Margen hábil de revisión/alistamiento tras cada reserva">
+                            Colchón: {formatearTextoColchon(r.dias_habiles_colchon)}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <span className={`insignia ${CLASE_ESTADO[r.estado] || "insignia--neutra"}`}>
@@ -914,6 +952,11 @@ export default function BuscarRecursosPage() {
                     <strong>Descripción:</strong>
                     <p style={{ margin: "0.25rem 0 0" }}>{fichaTecnica.descripcion}</p>
                   </div>
+                  {fichaTecnica.dias_habiles_colchon > 0 && (
+                    <div className="alerta alerta--aviso" role="status" style={{ fontSize: "0.875rem", margin: 0 }}>
+                      🛠️ Requiere <strong>{formatearTextoColchon(fichaTecnica.dias_habiles_colchon)}</strong> de revisión/alistamiento después de cada préstamo o reserva (lunes a viernes).
+                    </div>
+                  )}
                   {camposFichaInformados.length > 0 && (
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", fontSize: "0.9rem" }}>
                       {camposFichaInformados.map((campo) => (

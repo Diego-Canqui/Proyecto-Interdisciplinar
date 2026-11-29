@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from prestamos_recursos.contexts.reservas.domain.enums.estado_reserva import EstadoReserva
 from prestamos_recursos.shared.base_entity import BaseEntity
+from prestamos_recursos.shared.calendario import sumar_dias_habiles
 
 DURACION_MINIMA_RESERVA = timedelta(hours=1)
 DURACION_MAXIMA_RESERVA = timedelta(days=7)
@@ -134,11 +135,19 @@ class Reserva(BaseEntity):
             and self.fecha_fin >= fecha_actual
         )
 
-    def se_superpone_con(self, otra: Reserva) -> bool:
+    def se_superpone_con(
+        self,
+        otra: Reserva,
+        *,
+        dias_habiles_colchon: int = 0,
+        zona_horaria: str | None = None,
+    ) -> bool:
         """Indica si dos reservas activas ocupan el mismo recurso al mismo tiempo.
 
         Los horarios que no especifican zona se interpretan como UTC. Si una
-        reserva termina justo cuando empieza la otra, no se considera cruce.
+        reserva termina justo cuando empieza la otra y no hay colchón, no se
+        considera cruce. Cuando ``dias_habiles_colchon > 0``, cada reserva
+        ocupa además ese margen hábil (lunes a viernes) tras su ``fecha_fin``.
         """
         if self.recurso_id != otra.recurso_id:
             return False
@@ -152,6 +161,11 @@ class Reserva(BaseEntity):
         fin = self._a_utc(self.fecha_fin)
         otro_inicio = self._a_utc(otra.fecha_inicio)
         otro_fin = self._a_utc(otra.fecha_fin)
+        if dias_habiles_colchon > 0:
+            fin = sumar_dias_habiles(fin, dias_habiles_colchon, zona_horaria=zona_horaria)
+            otro_fin = sumar_dias_habiles(
+                otro_fin, dias_habiles_colchon, zona_horaria=zona_horaria
+            )
         return inicio < otro_fin and otro_inicio < fin
 
     @staticmethod

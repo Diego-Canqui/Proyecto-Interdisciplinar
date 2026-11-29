@@ -405,6 +405,21 @@ export default function MisReservasPage() {
                   cruza con un préstamo en curso o una reserva confirmada, deberás elegir un
                   horario libre.
                 </span>
+                {recursoSeleccionado?.dias_habiles_colchon > 0 && (
+                  <div
+                    className="alerta alerta--aviso"
+                    role="status"
+                    style={{ marginTop: "0.5rem", marginBottom: 0 }}
+                  >
+                    🛠️ Este recurso requiere{" "}
+                    <strong>
+                      {recursoSeleccionado.dias_habiles_colchon === 1
+                        ? "1 día hábil"
+                        : `${recursoSeleccionado.dias_habiles_colchon} días hábiles`}
+                    </strong>{" "}
+                    de revisión/alistamiento después de cada préstamo o reserva (lunes a viernes).
+                  </div>
+                )}
                 {recursoSeleccionado?.estado === "EN_USO" && (
                   <div
                     className="alerta alerta--info"

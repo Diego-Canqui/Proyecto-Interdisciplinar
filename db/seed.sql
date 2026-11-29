@@ -152,7 +152,7 @@ ON CONFLICT (usuario_id) DO NOTHING;
 -- 5. RECURSOS DEL CATÁLOGO (20 artículos: 5 en estado EN_USO + 15 DISPONIBLE)
 -- ============================================================================
 
-INSERT INTO catalogo.recursos (id, nombre, descripcion, categoria, estado, marca, modelo, numero_serie, color, estado_fisico, foto_url, especificaciones)
+INSERT INTO catalogo.recursos (id, nombre, descripcion, categoria, estado, marca, modelo, numero_serie, color, estado_fisico, foto_url, especificaciones, dias_habiles_colchon)
 VALUES
 (
     'c0000000-0000-0000-0000-000000000001',
@@ -166,7 +166,8 @@ VALUES
     'Gris Espacial',
     'Excelente',
     'https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/latitude-notebooks/14-5420/media-gallery/la5420nt_cnb_00055lf110_gy.psd?fmt=png-alpha&pscan=auto&scl=1&hei=402&wid=606',
-    '{"Procesador": "Intel Core i7-1185G7", "RAM": "16 GB DDR4", "Almacenamiento": "512 GB SSD NVMe"}'::json
+    '{"Procesador": "Intel Core i7-1185G7", "RAM": "16 GB DDR4", "Almacenamiento": "512 GB SSD NVMe"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000002',
@@ -180,7 +181,8 @@ VALUES
     'Blanco',
     'Operativo',
     'https://mediaserver.goepson.com/ImConvServlet/imconv/7b18a2f79d9e89b10861b9d72b150e23f492820d/1200Wx1200H?use=banner&hybrisId=B2C&assetDescr=EB-L200W_01-1',
-    '{"Luminosidad": "4200 lúmenes", "Entradas": "HDMI x2, VGA, USB"}'::json
+    '{"Luminosidad": "4200 lúmenes", "Entradas": "HDMI x2, VGA, USB"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000003',
@@ -194,7 +196,8 @@ VALUES
     'Negro y Azul',
     'Excelente',
     'https://store-usa.arduino.cc/cdn/shop/products/A000067_00.front_934x700.jpg',
-    '{"Canales": "2 canales 100MHz", "Microcontrolador": "ATmega2560"}'::json
+    '{"Canales": "2 canales 100MHz", "Microcontrolador": "ATmega2560"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000004',
@@ -208,7 +211,8 @@ VALUES
     NULL,
     'Excelente',
     'https://images.mitpress.mit.edu/covers/9780262046305.jpg',
-    '{"Autor": "Cormen, Leiserson, Rivest y Stein", "Editorial": "MIT Press", "ISBN": "978-0262046305", "Edición": "4ta Edición"}'::json
+    '{"Autor": "Cormen, Leiserson, Rivest y Stein", "Editorial": "MIT Press", "ISBN": "978-0262046305", "Edición": "4ta Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000005',
@@ -222,7 +226,8 @@ VALUES
     NULL,
     'Bueno',
     'https://m.media-amazon.com/images/I/71u9sJ-UjIL._SL1500_.jpg',
-    '{"Autor": "Aho, Lam, Sethi y Ullman", "Editorial": "Pearson", "ISBN": "978-0321486813", "Edición": "2da Edición"}'::json
+    '{"Autor": "Aho, Lam, Sethi y Ullman", "Editorial": "Pearson", "ISBN": "978-0321486813", "Edición": "2da Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000006',
@@ -236,7 +241,8 @@ VALUES
     NULL,
     'Excelente',
     'https://m.media-amazon.com/images/I/61k1qVlWf8L._SL1200_.jpg',
-    '{"Autor": "Brian Kernighan y Dennis Ritchie", "Editorial": "Prentice Hall", "ISBN": "978-0131103627", "Edición": "2da Edición"}'::json
+    '{"Autor": "Brian Kernighan y Dennis Ritchie", "Editorial": "Prentice Hall", "ISBN": "978-0131103627", "Edición": "2da Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000007',
@@ -250,7 +256,8 @@ VALUES
     NULL,
     'Excelente',
     'https://m.media-amazon.com/images/I/51E2055ZGUL._SL1000_.jpg',
-    '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0132350884", "Edición": "1ra Edición"}'::json
+    '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0132350884", "Edición": "1ra Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000008',
@@ -264,7 +271,8 @@ VALUES
     NULL,
     'Excelente',
     'https://m.media-amazon.com/images/I/81gtKoapHFL._SL1500_.jpg',
-    '{"Autor": "Gamma, Helm, Johnson y Vlissides", "Editorial": "Addison-Wesley", "ISBN": "978-0201633610", "Edición": "1ra Edición"}'::json
+    '{"Autor": "Gamma, Helm, Johnson y Vlissides", "Editorial": "Addison-Wesley", "ISBN": "978-0201633610", "Edición": "1ra Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000009',
@@ -278,7 +286,8 @@ VALUES
     'Negro Mate',
     'Excelente',
     '',
-    '{"Procesador": "AMD Ryzen 7 PRO 6850U", "RAM": "16 GB LPDDR5", "Almacenamiento": "512 GB SSD"}'::json
+    '{"Procesador": "AMD Ryzen 7 PRO 6850U", "RAM": "16 GB LPDDR5", "Almacenamiento": "512 GB SSD"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000010',
@@ -292,7 +301,8 @@ VALUES
     'Negro',
     'Excelente',
     '',
-    '{"Conectividad": "USB-C / Bluetooth", "Niveles de presión": "8192"}'::json
+    '{"Conectividad": "USB-C / Bluetooth", "Niveles de presión": "8192"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000011',
@@ -306,7 +316,8 @@ VALUES
     'Gris Oscuro',
     'Bueno',
     '',
-    '{"Resolución": "1920x1080 IPS", "Conexión": "USB-C"}'::json
+    '{"Resolución": "1920x1080 IPS", "Conexión": "USB-C"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000012',
@@ -320,7 +331,8 @@ VALUES
     'Rojo y Blanco',
     'Excelente',
     '',
-    '{"RAM": "8 GB", "Almacenamiento": "microSD 64 GB", "Alimentación": "USB-C 27W"}'::json
+    '{"RAM": "8 GB", "Almacenamiento": "microSD 64 GB", "Alimentación": "USB-C 27W"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000013',
@@ -334,7 +346,8 @@ VALUES
     'Amarillo y Negro',
     'Excelente',
     '',
-    '{"Categoría": "CAT III 600V", "Accesorios": "Puntas de prueba TL75"}'::json
+    '{"Categoría": "CAT III 600V", "Accesorios": "Puntas de prueba TL75"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000014',
@@ -348,7 +361,8 @@ VALUES
     'Blanco',
     'Operativo',
     '',
-    '{"Puertos": "8x Gigabit Ethernet", "Administrable": "Sí (L2/L3)"}'::json
+    '{"Puertos": "8x Gigabit Ethernet", "Administrable": "Sí (L2/L3)"}'::json,
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000015',
@@ -362,7 +376,8 @@ VALUES
     'Negro',
     'Excelente',
     '',
-    '{"Resolución": "4K Ultra HD 30fps / 1080p 60fps", "Conexión": "USB-C"}'::json
+    '{"Resolución": "4K Ultra HD 30fps / 1080p 60fps", "Conexión": "USB-C"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000016',
@@ -376,7 +391,8 @@ VALUES
     'Negro',
     'Excelente',
     '',
-    '{"Patrones polares": "Estéreo, Omnidireccional, Cardioide, Bidireccional", "Conexión": "USB"}'::json
+    '{"Patrones polares": "Estéreo, Omnidireccional, Cardioide, Bidireccional", "Conexión": "USB"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000017',
@@ -390,7 +406,8 @@ VALUES
     'Negro',
     'Bueno',
     '',
-    '{"Altura máxima": "155 cm", "Carga máxima": "1.5 kg"}'::json
+    '{"Altura máxima": "155 cm", "Carga máxima": "1.5 kg"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000018',
@@ -404,7 +421,8 @@ VALUES
     NULL,
     'Excelente',
     '',
-    '{"Autor": "Eric Evans", "Editorial": "Addison-Wesley", "ISBN": "978-0321125217", "Edición": "1ra Edición"}'::json
+    '{"Autor": "Eric Evans", "Editorial": "Addison-Wesley", "ISBN": "978-0321125217", "Edición": "1ra Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000019',
@@ -418,7 +436,8 @@ VALUES
     NULL,
     'Excelente',
     '',
-    '{"Autor": "Martin Kleppmann", "Editorial": "O''Reilly Media", "ISBN": "978-1449373320", "Edición": "1ra Edición"}'::json
+    '{"Autor": "Martin Kleppmann", "Editorial": "O''Reilly Media", "ISBN": "978-1449373320", "Edición": "1ra Edición"}'::json,
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000020',
@@ -432,7 +451,8 @@ VALUES
     NULL,
     'Excelente',
     '',
-    '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0134494166", "Edición": "1ra Edición"}'::json
+    '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0134494166", "Edición": "1ra Edición"}'::json,
+    0
 )
 ON CONFLICT (id) DO UPDATE
 SET nombre = EXCLUDED.nombre,
@@ -444,7 +464,8 @@ SET nombre = EXCLUDED.nombre,
     color = EXCLUDED.color,
     estado_fisico = EXCLUDED.estado_fisico,
     foto_url = EXCLUDED.foto_url,
-    especificaciones = EXCLUDED.especificaciones;
+    especificaciones = EXCLUDED.especificaciones,
+    dias_habiles_colchon = EXCLUDED.dias_habiles_colchon;
 
 -- ============================================================================
 -- 6. 5 ARTÍCULOS PRESTADOS ACTUALMENTE (Reserva CONVERTIDA + Préstamo ENTREGADO + Garantía + Checklist)
