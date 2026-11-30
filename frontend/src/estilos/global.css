@@ -114,8 +114,10 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-3);
+  gap: var(--espacio-5);
+  max-width: 1280px;
   min-height: var(--alto-navbar);
+  padding-block: var(--espacio-2);
 }
 
 .navbar__marca {
@@ -123,12 +125,21 @@ a:hover {
   font-weight: var(--peso-fuerte);
   color: var(--primario);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .navbar__enlaces {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  gap: var(--espacio-3);
+}
+
+.navbar__sesion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-left: var(--espacio-4);
+  border-left: 1px solid var(--borde);
 }
 
 .navbar__enlace {
@@ -149,6 +160,102 @@ a:hover {
   background-color: var(--primario-suave);
   color: var(--primario);
   font-weight: var(--peso-medio);
+}
+
+/* Identidad del usuario en la barra superior (avatar + nombre + rol) */
+.navbar__usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: var(--espacio-1) var(--espacio-3) var(--espacio-1) var(--espacio-1);
+  background-color: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-completo);
+  max-width: 260px;
+}
+
+.navbar__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-completo);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-fuerte);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  color: var(--sobre-primario);
+  background-color: var(--primario);
+}
+
+.navbar__avatar--admin {
+  background-color: var(--error);
+}
+
+.navbar__avatar--gestor {
+  background-color: var(--aviso);
+}
+
+.navbar__avatar--docente {
+  background-color: var(--info);
+}
+
+.navbar__avatar--administrativo {
+  background-color: var(--exito);
+}
+
+.navbar__usuario-datos {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.navbar__usuario-nombre {
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navbar__rol {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--espacio-2);
+  border-radius: var(--radio-completo);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.navbar__rol--admin {
+  background-color: var(--error-suave);
+  color: var(--error);
+}
+
+.navbar__rol--gestor {
+  background-color: var(--aviso-suave);
+  color: var(--aviso);
+}
+
+.navbar__rol--docente {
+  background-color: var(--info-suave);
+  color: var(--info);
+}
+
+.navbar__rol--administrativo {
+  background-color: var(--exito-suave);
+  color: var(--exito);
+}
+
+.navbar__rol--estudiante {
+  background-color: var(--primario-suave);
+  color: var(--primario);
 }
 
 /* Botón hamburguesa: solo visible en pantallas pequeñas */

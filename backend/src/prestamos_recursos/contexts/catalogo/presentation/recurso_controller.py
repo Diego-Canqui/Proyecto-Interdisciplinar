@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from prestamos_recursos.config import settings
 from prestamos_recursos.contexts.catalogo.application.dto.recurso_dto import (
     ActualizarEstadoRecursoDTO,
     ActualizarRecursoDTO,
@@ -33,6 +34,7 @@ from prestamos_recursos.contexts.prestamos.infrastructure.repositories.sql_garan
 from prestamos_recursos.contexts.prestamos.infrastructure.repositories.sql_prestamo_repository import (
     SqlPrestamoRepository,
 )
+from prestamos_recursos.shared.calendario import sumar_dias_habiles
 from prestamos_recursos.shared.database import get_session
 
 router = APIRouter(prefix="/recursos", tags=["Recursos"])
@@ -56,9 +58,16 @@ def _enriquecer_disponible_desde(
         )
         for recurso in recursos:
             if recurso.estado == EstadoRecurso.EN_USO:
-                recurso.disponible_desde = prestamo_service.obtener_disponible_desde_recurso(
+                fecha_base = prestamo_service.obtener_disponible_desde_recurso(
                     recurso.id
                 )
+                if fecha_base is not None and recurso.dias_habiles_colchon > 0:
+                    fecha_base = sumar_dias_habiles(
+                        fecha_base,
+                        recurso.dias_habiles_colchon,
+                        zona_horaria=settings.zona_horaria_negocio,
+                    )
+                recurso.disponible_desde = fecha_base
     except Exception:  # noqa: BLE001
         return recursos
     return recursos
@@ -95,6 +104,7 @@ def crear_recurso(
             estado_fisico=dto.estado_fisico,
             foto_url=dto.foto_url,
             especificaciones=dto.especificaciones,
+            dias_habiles_colchon=dto.dias_habiles_colchon,
         )
         return {"id": id_recurso, "mensaje": "Recurso creado exitosamente"}
     except ValueError as e:
@@ -147,6 +157,7 @@ def actualizar_recurso(
             estado_fisico=dto.estado_fisico,
             foto_url=dto.foto_url,
             especificaciones=dto.especificaciones,
+            dias_habiles_colchon=dto.dias_habiles_colchon,
         )
     except ValueError as e:
         status_code = (

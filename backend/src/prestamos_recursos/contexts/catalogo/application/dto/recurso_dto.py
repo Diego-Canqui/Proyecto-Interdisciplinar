@@ -22,6 +22,7 @@ class RecursoDTO(BaseModel):
     estado_fisico: str | None = None
     foto_url: str | None = None
     especificaciones: dict[str, Any] = Field(default_factory=dict)
+    dias_habiles_colchon: int = Field(default=0, ge=0, le=7)
     disponible_desde: datetime | None = None
 
 
@@ -38,6 +39,7 @@ class CrearRecursoDTO(BaseModel):
     estado_fisico: str
     foto_url: str
     especificaciones: dict[str, Any] = Field(default_factory=dict)
+    dias_habiles_colchon: int = Field(default=0, ge=0, le=7)
 
 
 class ActualizarEstadoRecursoDTO(BaseModel):
@@ -59,3 +61,4 @@ class ActualizarRecursoDTO(BaseModel):
     estado_fisico: str
     foto_url: str
     especificaciones: dict[str, Any] = Field(default_factory=dict)
+    dias_habiles_colchon: int = Field(default=0, ge=0, le=7)

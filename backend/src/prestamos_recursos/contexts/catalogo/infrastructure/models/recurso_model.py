@@ -4,7 +4,7 @@ import os
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, String, Text
+from sqlalchemy import JSON, Integer, String, Text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,4 +35,7 @@ class RecursoModel(Base):
     foto_url: Mapped[str] = mapped_column(String(255), nullable=False)
     especificaciones: Mapped[dict[str, Any]] = mapped_column(
         JSON, nullable=False, default=dict
+    )
+    dias_habiles_colchon: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )

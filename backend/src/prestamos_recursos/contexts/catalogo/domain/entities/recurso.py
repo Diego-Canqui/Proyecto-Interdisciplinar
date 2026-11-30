@@ -16,6 +16,15 @@ class Recurso(BaseEntity):
     categoria: str
     estado: EstadoRecurso
     ficha_tecnica: FichaTecnica
+    dias_habiles_colchon: int = 0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.dias_habiles_colchon, int) or isinstance(
+            self.dias_habiles_colchon, bool
+        ):
+            raise TypeError("Los días hábiles de colchón deben ser un número entero.")
+        if self.dias_habiles_colchon < 0 or self.dias_habiles_colchon > 7:
+            raise ValueError("Los días hábiles de colchón deben estar entre 0 y 7.")
 
     def marcar_disponible(self) -> None:
         """Marca el recurso como disponible si cumple con las condiciones."""
