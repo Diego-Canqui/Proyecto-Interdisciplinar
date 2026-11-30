@@ -16,6 +16,8 @@ Antes de clonar y levantar el proyecto asegúrate de tener instalado:
 - **Python 3.10+** (recomendado 3.11+) con `venv`
 - **Node.js 18+** y **npm**
 
+> ¿No tienes alguna de estas herramientas instalada? Revisa la guía paso a paso por sistema operativo (Linux, Windows y macOS) en [docs/guia-instalacion.md](docs/guia-instalacion.md).
+
 ---
 
 ## Arranque rápido (Linux / macOS / WSL)
