@@ -28,7 +28,10 @@
 ## 2. Políticas y Reglas de Negocio del Módulo
 
 ### Política 1: Reglas Temporales y Horario de Atención Institucional (Spec 007)
-- **Horario de atención institucional:** Las fechas y horas de entrega (`fecha_inicio`) y devolución (`fecha_fin`) deben ubicarse estrictamente de **lunes a viernes entre las 08:00 y las 20:00 UTC** inclusive (`Reserva._validar_horario_atencion`). Se rechaza cualquier solicitud en fin de semana (sábado/domingo) o fuera del horario de ventanilla con `409 Conflict`. Se permiten reservas multidía (p. ej. de viernes 15:00 a lunes 15:00) siempre que ambos extremos caigan dentro del horario hábil.
+- **Horario de atención institucional:** Las fechas y horas de entrega (`fecha_inicio`) y devolución (`fecha_fin`) deben ubicarse estrictamente de **lunes a viernes entre las 08:00 y las 20:00** (zona horaria institucional `America/Lima`, inicio máximo 19:30), excluyendo fines de semana y **feriados de diciembre** (**8 de diciembre** – Inmaculada Concepción, **9 de diciembre** – Batalla de Ayacucho y **25 de diciembre** – Navidad) (`Reserva._validar_horario_atencion`). Se rechaza cualquier solicitud en fin de semana, feriado o fuera del horario de ventanilla con `409 Conflict`. Se permiten reservas multidía (p. ej. de viernes 15:00 a lunes 15:00) siempre que ambos extremos caigan dentro del horario hábil.
+- **Día colchón entre reservas/préstamos (`dias_habiles_colchon`):**
+  - **Equipos de alto valor (uso exclusivo dentro de la infraestructura):** tienen `dias_habiles_colchon = 0` (no salen del campus y no requieren día colchón).
+  - **Libros y material llevable (préstamo a domicilio):** tienen `dias_habiles_colchon >= 1` (por defecto `1` día hábil), sumado tras `fecha_fin` mediante `sumar_dias_habiles` (saltando fines de semana y feriados de diciembre: 8, 9 y 25 de diciembre).
 - **Duración de la reserva:**
   - Duración mínima de **1 hora** (`duracion >= timedelta(hours=1)`).
   - Duración máxima de **7 días** (`duracion <= timedelta(days=7)`).

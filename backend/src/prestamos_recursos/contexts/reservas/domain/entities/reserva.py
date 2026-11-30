@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from prestamos_recursos.contexts.reservas.domain.enums.estado_reserva import EstadoReserva
 from prestamos_recursos.shared.base_entity import BaseEntity
-from prestamos_recursos.shared.calendario import sumar_dias_habiles
+from prestamos_recursos.shared.calendario import obtener_nombre_feriado, sumar_dias_habiles
 
 DURACION_MINIMA_RESERVA = timedelta(hours=1)
 DURACION_MAXIMA_RESERVA = timedelta(days=7)
@@ -36,6 +36,12 @@ class Reserva(BaseEntity):
         cls, fecha: datetime, zona_horaria: str | None = None
     ) -> None:
         fecha_ref = cls._a_utc(fecha).astimezone(ZoneInfo(zona_horaria)) if zona_horaria else fecha
+        nombre_feriado = obtener_nombre_feriado(fecha_ref)
+        if nombre_feriado:
+            raise ValueError(
+                f"no hay atención en ventanilla en feriados "
+                f"({fecha_ref.strftime('%d/%m')} - {nombre_feriado}); elige un día hábil"
+            )
         hora_nominal = fecha_ref.time().replace(tzinfo=None)
         if (
             fecha_ref.weekday() >= 5

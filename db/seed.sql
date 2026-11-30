@@ -167,7 +167,7 @@ VALUES
     'Excelente',
     'https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/latitude-notebooks/14-5420/media-gallery/la5420nt_cnb_00055lf110_gy.psd?fmt=png-alpha&pscan=auto&scl=1&hei=402&wid=606',
     '{"Procesador": "Intel Core i7-1185G7", "RAM": "16 GB DDR4", "Almacenamiento": "512 GB SSD NVMe"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000002',
@@ -182,7 +182,7 @@ VALUES
     'Operativo',
     'https://mediaserver.goepson.com/ImConvServlet/imconv/7b18a2f79d9e89b10861b9d72b150e23f492820d/1200Wx1200H?use=banner&hybrisId=B2C&assetDescr=EB-L200W_01-1',
     '{"Luminosidad": "4200 lúmenes", "Entradas": "HDMI x2, VGA, USB"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000003',
@@ -197,7 +197,7 @@ VALUES
     'Excelente',
     'https://store-usa.arduino.cc/cdn/shop/products/A000067_00.front_934x700.jpg',
     '{"Canales": "2 canales 100MHz", "Microcontrolador": "ATmega2560"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000004',
@@ -212,7 +212,7 @@ VALUES
     'Excelente',
     'https://images.mitpress.mit.edu/covers/9780262046305.jpg',
     '{"Autor": "Cormen, Leiserson, Rivest y Stein", "Editorial": "MIT Press", "ISBN": "978-0262046305", "Edición": "4ta Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000005',
@@ -227,7 +227,7 @@ VALUES
     'Bueno',
     'https://m.media-amazon.com/images/I/71u9sJ-UjIL._SL1500_.jpg',
     '{"Autor": "Aho, Lam, Sethi y Ullman", "Editorial": "Pearson", "ISBN": "978-0321486813", "Edición": "2da Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000006',
@@ -242,7 +242,7 @@ VALUES
     'Excelente',
     'https://m.media-amazon.com/images/I/61k1qVlWf8L._SL1200_.jpg',
     '{"Autor": "Brian Kernighan y Dennis Ritchie", "Editorial": "Prentice Hall", "ISBN": "978-0131103627", "Edición": "2da Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000007',
@@ -257,7 +257,7 @@ VALUES
     'Excelente',
     'https://m.media-amazon.com/images/I/51E2055ZGUL._SL1000_.jpg',
     '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0132350884", "Edición": "1ra Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000008',
@@ -272,7 +272,7 @@ VALUES
     'Excelente',
     'https://m.media-amazon.com/images/I/81gtKoapHFL._SL1500_.jpg',
     '{"Autor": "Gamma, Helm, Johnson y Vlissides", "Editorial": "Addison-Wesley", "ISBN": "978-0201633610", "Edición": "1ra Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000009',
@@ -287,7 +287,7 @@ VALUES
     'Excelente',
     '',
     '{"Procesador": "AMD Ryzen 7 PRO 6850U", "RAM": "16 GB LPDDR5", "Almacenamiento": "512 GB SSD"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000010',
@@ -302,7 +302,7 @@ VALUES
     'Excelente',
     '',
     '{"Conectividad": "USB-C / Bluetooth", "Niveles de presión": "8192"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000011',
@@ -332,7 +332,7 @@ VALUES
     'Excelente',
     '',
     '{"RAM": "8 GB", "Almacenamiento": "microSD 64 GB", "Alimentación": "USB-C 27W"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000013',
@@ -347,7 +347,7 @@ VALUES
     'Excelente',
     '',
     '{"Categoría": "CAT III 600V", "Accesorios": "Puntas de prueba TL75"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000014',
@@ -362,7 +362,7 @@ VALUES
     'Operativo',
     '',
     '{"Puertos": "8x Gigabit Ethernet", "Administrable": "Sí (L2/L3)"}'::json,
-    1
+    0
 ),
 (
     'c0000000-0000-0000-0000-000000000015',
@@ -422,7 +422,7 @@ VALUES
     'Excelente',
     '',
     '{"Autor": "Eric Evans", "Editorial": "Addison-Wesley", "ISBN": "978-0321125217", "Edición": "1ra Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000019',
@@ -437,7 +437,7 @@ VALUES
     'Excelente',
     '',
     '{"Autor": "Martin Kleppmann", "Editorial": "O''Reilly Media", "ISBN": "978-1449373320", "Edición": "1ra Edición"}'::json,
-    0
+    1
 ),
 (
     'c0000000-0000-0000-0000-000000000020',
@@ -452,7 +452,7 @@ VALUES
     'Excelente',
     '',
     '{"Autor": "Robert C. Martin", "Editorial": "Prentice Hall", "ISBN": "978-0134494166", "Edición": "1ra Edición"}'::json,
-    0
+    1
 )
 ON CONFLICT (id) DO UPDATE
 SET nombre = EXCLUDED.nombre,

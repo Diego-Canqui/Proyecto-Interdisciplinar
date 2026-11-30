@@ -23,7 +23,12 @@ from prestamos_recursos.contexts.reservas.application.dto.reserva_dto import Cre
 from prestamos_recursos.contexts.reservas.application.reserva_service import ReservaService
 from prestamos_recursos.contexts.reservas.domain.entities.reserva import Reserva
 from prestamos_recursos.contexts.reservas.domain.enums.estado_reserva import EstadoReserva
-from prestamos_recursos.shared.calendario import sumar_dias_habiles
+from prestamos_recursos.shared.calendario import (
+    es_dia_habil,
+    es_feriado,
+    obtener_nombre_feriado,
+    sumar_dias_habiles,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -33,10 +38,34 @@ class TestSumarDiasHabiles:
         fecha = datetime(2026, 12, 4, 20, 0, tzinfo=UTC)  # Vie 15:00 Lima
         assert sumar_dias_habiles(fecha, 0, zona_horaria="America/Lima") == fecha
 
-    def test_lunes_mas_un_dia_habil_es_martes(self):
-        lunes = datetime(2026, 12, 7, 20, 0, tzinfo=UTC)  # Lun 15:00 Lima
-        esperado = datetime(2026, 12, 8, 20, 0, tzinfo=UTC)  # Mar 15:00 Lima
+    def test_lunes_normal_mas_un_dia_habil_es_martes(self):
+        lunes = datetime(2026, 12, 14, 20, 0, tzinfo=UTC)  # Lun 15:00 Lima
+        esperado = datetime(2026, 12, 15, 20, 0, tzinfo=UTC)  # Mar 15:00 Lima
         assert sumar_dias_habiles(lunes, 1, zona_horaria="America/Lima") == esperado
+
+    def test_lunes_7_diciembre_salta_feriados_8_y_9_hasta_jueves_10(self):
+        lunes_7 = datetime(2026, 12, 7, 20, 0, tzinfo=UTC)  # Lun 07/12 15:00 Lima
+        jueves_10 = datetime(2026, 12, 10, 20, 0, tzinfo=UTC)  # Jue 10/12 15:00 Lima
+        assert sumar_dias_habiles(lunes_7, 1, zona_horaria="America/Lima") == jueves_10
+
+    def test_jueves_24_diciembre_salta_navidad_y_fin_de_semana_hasta_lunes_28(self):
+        jueves_24 = datetime(2026, 12, 24, 20, 0, tzinfo=UTC)  # Jue 24/12 15:00 Lima
+        lunes_28 = datetime(2026, 12, 28, 20, 0, tzinfo=UTC)  # Lun 28/12 15:00 Lima
+        assert sumar_dias_habiles(jueves_24, 1, zona_horaria="America/Lima") == lunes_28
+
+    @pytest.mark.parametrize(
+        ("dia", "nombre_esperado"),
+        [
+            (8, "Inmaculada Concepción"),
+            (9, "Batalla de Ayacucho"),
+            (25, "Navidad"),
+        ],
+    )
+    def test_feriados_diciembre_no_son_habiles(self, dia, nombre_esperado):
+        fecha = datetime(2026, 12, dia, 15, 0, tzinfo=UTC)
+        assert es_feriado(fecha)
+        assert not es_dia_habil(fecha)
+        assert obtener_nombre_feriado(fecha) == nombre_esperado
 
     def test_viernes_mas_un_dia_habil_salta_fin_de_semana(self):
         viernes = datetime(2026, 12, 4, 20, 0, tzinfo=UTC)  # Vie 15:00 Lima
@@ -47,6 +76,19 @@ class TestSumarDiasHabiles:
         jueves = datetime(2026, 12, 3, 20, 0, tzinfo=UTC)  # Jue 15:00 Lima
         lunes = datetime(2026, 12, 7, 20, 0, tzinfo=UTC)  # Lun 15:00 Lima
         assert sumar_dias_habiles(jueves, 2, zona_horaria="America/Lima") == lunes
+
+
+class TestFeriadosEnReserva:
+    @pytest.mark.parametrize("dia", [8, 9, 25])
+    def test_reserva_en_feriado_diciembre_es_rechazada(self, dia):
+        with pytest.raises(ValueError, match="feriados"):
+            Reserva.crear(
+                usuario_id=uuid4(),
+                recurso_id=uuid4(),
+                fecha_inicio=datetime(2026, 12, dia, 15, 0, tzinfo=UTC),  # 10:00 Lima
+                fecha_fin=datetime(2026, 12, dia, 18, 0, tzinfo=UTC),  # 13:00 Lima
+                zona_horaria="America/Lima",
+            )
 
 
 class TestRecursoColchon:

@@ -400,26 +400,37 @@ export default function MisReservasPage() {
                   })}
                 </select>
                 <span className="campo__ayuda">
-                  Horario de atención: lunes a viernes de 08:00 a 20:00 (inicio hasta las 19:30).
-                  Duración: de 1 hora a 7 días. Anticipación máxima: 30 días. Si el horario se
-                  cruza con un préstamo en curso o una reserva confirmada, deberás elegir un
-                  horario libre.
+                  Horario de atención: lunes a viernes de 08:00 a 20:00 (inicio hasta las 19:30,
+                  excluyendo feriados). Duración: de 1 hora a 7 días. Anticipación máxima: 30 días.
+                  Si el horario se cruza con un préstamo en curso o una reserva confirmada, deberás
+                  elegir un horario libre.
                 </span>
-                {recursoSeleccionado?.dias_habiles_colchon > 0 && (
-                  <div
-                    className="alerta alerta--aviso"
-                    role="status"
-                    style={{ marginTop: "0.5rem", marginBottom: 0 }}
-                  >
-                    🛠️ Este recurso requiere{" "}
-                    <strong>
-                      {recursoSeleccionado.dias_habiles_colchon === 1
-                        ? "1 día hábil"
-                        : `${recursoSeleccionado.dias_habiles_colchon} días hábiles`}
-                    </strong>{" "}
-                    de revisión/alistamiento después de cada préstamo o reserva (lunes a viernes).
-                  </div>
-                )}
+                {recursoSeleccionado &&
+                  (recursoSeleccionado.dias_habiles_colchon > 0 ? (
+                    <div
+                      className="alerta alerta--aviso"
+                      role="status"
+                      style={{ marginTop: "0.5rem", marginBottom: 0 }}
+                    >
+                      📚 Préstamo a domicilio: este recurso aplica{" "}
+                      <strong>
+                        {recursoSeleccionado.dias_habiles_colchon === 1
+                          ? "1 día hábil"
+                          : `${recursoSeleccionado.dias_habiles_colchon} días hábiles`}
+                      </strong>{" "}
+                      de colchón después de cada préstamo o reserva (lunes a viernes, excluyendo
+                      feriados).
+                    </div>
+                  ) : (
+                    <div
+                      className="alerta alerta--info"
+                      role="status"
+                      style={{ marginTop: "0.5rem", marginBottom: 0 }}
+                    >
+                      🏛️ Préstamo de uso exclusivo dentro de la infraestructura: este recurso no se
+                      lleva a domicilio y no requiere día colchón.
+                    </div>
+                  ))}
                 {recursoSeleccionado?.estado === "EN_USO" && (
                   <div
                     className="alerta alerta--info"
