@@ -114,8 +114,10 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-3);
+  gap: var(--espacio-5);
+  max-width: 1280px;
   min-height: var(--alto-navbar);
+  padding-block: var(--espacio-2);
 }
 
 .navbar__marca {
@@ -123,12 +125,21 @@ a:hover {
   font-weight: var(--peso-fuerte);
   color: var(--primario);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .navbar__enlaces {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  gap: var(--espacio-3);
+}
+
+.navbar__sesion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-left: var(--espacio-4);
+  border-left: 1px solid var(--borde);
 }
 
 .navbar__enlace {
@@ -157,7 +168,6 @@ a:hover {
   align-items: center;
   gap: var(--espacio-2);
   padding: var(--espacio-1) var(--espacio-3) var(--espacio-1) var(--espacio-1);
-  margin-left: var(--espacio-2);
   background-color: var(--fondo);
   border: 1px solid var(--borde);
   border-radius: var(--radio-completo);

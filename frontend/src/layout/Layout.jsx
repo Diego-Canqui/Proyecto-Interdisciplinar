@@ -66,11 +66,16 @@ function obtenerIniciales(nombre, correo) {
   return fuente.slice(0, 2).toUpperCase();
 }
 
+const PREPOSICIONES = new Set(["de", "del", "la", "las", "los", "da", "do", "y"]);
+
 function formatearNombreCorto(nombre, correo) {
   const limpio = (nombre || "").trim();
   if (!limpio) return (correo || "").split("@")[0] || "Usuario";
   const partes = limpio.split(/\s+/);
-  if (partes.length <= 2) return limpio;
+  if (partes.length <= 1) return limpio;
+  if (PREPOSICIONES.has(partes[1].toLowerCase())) {
+    return partes[0];
+  }
   return `${partes[0]} ${partes[1]}`;
 }
 
@@ -134,9 +139,9 @@ export default function Layout() {
       <header className="navbar">
         <div className="navbar__contenido contenedor">
           <span className="navbar__marca">Préstamos de Recursos</span>
-          <nav className="navbar__enlaces" aria-label="Navegación principal">
-            {haySesion ? (
-              <>
+          {haySesion ? (
+            <>
+              <nav className="navbar__enlaces" aria-label="Navegación principal">
                 {enlaces.map(({ a, texto }) => (
                   <NavLink
                     key={a}
@@ -148,6 +153,8 @@ export default function Layout() {
                     {texto}
                   </NavLink>
                 ))}
+              </nav>
+              <div className="navbar__sesion">
                 <div
                   className="navbar__usuario"
                   title={tituloUsuario}
@@ -169,18 +176,18 @@ export default function Layout() {
                 <button type="button" className="boton boton--fantasma" onClick={cerrarSesion}>
                   Cerrar sesión
                 </button>
-              </>
-            ) : (
-              <>
-                <Link className="navbar__enlace" to="/login">
-                  Iniciar sesión
-                </Link>
-                <Link className="navbar__enlace" to="/registro">
-                  Registrarse
-                </Link>
-              </>
-            )}
-          </nav>
+              </div>
+            </>
+          ) : (
+            <nav className="navbar__enlaces" aria-label="Navegación principal">
+              <Link className="navbar__enlace" to="/login">
+                Iniciar sesión
+              </Link>
+              <Link className="navbar__enlace" to="/registro">
+                Registrarse
+              </Link>
+            </nav>
+          )}
         </div>
       </header>
       <main className="contenedor pagina">
