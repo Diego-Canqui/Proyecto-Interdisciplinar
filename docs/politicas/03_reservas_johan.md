@@ -9,16 +9,16 @@
 
 ## 1. Qué se implementó en este contexto
 
-1. **Solicitud de Reservas con Autoconfirmación o Encolamiento (`crear_reserva`):**
-   - Validación de políticas temporales e institucionales (Spec 007): horario de atención de **lunes a viernes de 08:00 a 20:00 UTC** inclusive tanto para inicio como para fin, duración mínima de **1 hora** y máxima de **7 días**, prohibición de fechas en el pasado (con tolerancia de 5 minutos) y anticipación máxima de **30 días**.
+1. **Solicitud de Reservas con Autoconfirmación, Rechazo de Cruce o Encolamiento (`crear_reserva`):**
+   - Validación de políticas temporales e institucionales (Spec 007 / Colchón y Feriados): horario de atención de **lunes a viernes de 08:00 a 20:00** en zona horaria institucional **`America/Lima`** (inicio máximo **19:30**, excluyendo **feriados de diciembre: 8, 9 y 25**), duración mínima de **1 hora** y máxima de **7 días**, prohibición de fechas en el pasado (con tolerancia de 5 minutos) y anticipación máxima de **30 días**.
    - Verificación del estado operativo del recurso vía `RecursoApplicationService`: se admiten recursos en `DISPONIBLE` y `EN_USO`; se rechazan recursos en `MANTENIMIENTO` o `FUERA_DE_SERVICIO` con `409 Conflict`.
-   - Si el horario solicitado para ese recurso no choca con ninguna reserva `CONFIRMADA`, la reserva se confirma automáticamente en el acto (`CONFIRMADA`).
-   - Si otro usuario ya tiene una reserva `CONFIRMADA` que se cruza en ese horario, la solicitud no se pierde: se registra en la **Lista de Espera** en estado `PENDIENTE`.
+   - Verificación de conflictos con préstamos en curso (`POR_ENTREGAR`, `ENTREGADO`, `VENCIDO`) y con reservas `CONFIRMADA` considerando el `dias_habiles_colchon` del recurso: cualquier superposición se rechaza con `409 Conflict`.
+   - Si no hay conflicto y el recurso está `DISPONIBLE`, la reserva se confirma automáticamente en el acto (`CONFIRMADA`). Si no hay conflicto pero el recurso está actualmente `EN_USO`, la reserva queda en **Lista de Espera** en estado `PENDIENTE`.
 
 2. **Algoritmo de Prioridad por Reputación (`AlgoritmoPrioridadService`):**
    - Servicio de dominio puro que ordena la cola de espera de un recurso priorizando a los usuarios con **mayor puntaje de reputación** (obtenido del contexto `identidad_reputacion`) y desempatando por orden de llegada (`fecha_inicio` más antigua).
-3. **Promoción Automática al Cancelar (`cancelar_reserva`):**
-   - Cuando se cancela una reserva que estaba `CONFIRMADA`, el sistema busca todas las reservas `PENDIENTE` vigentes que esperaban ese horario, las ordena con `AlgoritmoPrioridadService` según la reputación de sus titulares y **confirma automáticamente** a la candidata más prioritaria que no tenga cruces con otras confirmadas.
+3. **Resolución Automática de Cola al Liberarse el Recurso (`resolver_pendientes_por_recurso`):**
+   - Cuando un préstamo se devuelve, cancela o expira y el recurso vuelve a quedar disponible, `PrestamoService` notifica a `ReservaService.resolver_pendientes_por_recurso`: ordena las reservas `PENDIENTE` vigentes con `AlgoritmoPrioridadService`, **promueve automáticamente** a los candidatos elegibles sin sanciones que no se crucen en horario (saltando sancionados), o cancela las pendientes si el recurso pasó a `MANTENIMIENTO`/`FUERA_DE_SERVICIO`. Por su parte, `cancelar_reserva` cancela únicamente la reserva solicitada.
 4. **Conversión de Reserva a Préstamo y Permisos por Rol:**
    - Restricción de confirmación manual (`PATCH /reservas/{id}/confirmar`) e inicio de préstamo (`POST /reservas/{id}/prestamo`) exclusivamente a los roles de gestión (`GESTOR_ALMACEN` y `ADMINISTRADOR_SISTEMA`).
    - Listado propio para estudiantes/docentes y listado global (`GET /reservas`) para personal de gestión.
@@ -29,9 +29,9 @@
 
 ### Política 1: Reglas Temporales y Horario de Atención Institucional (Spec 007)
 - **Horario de atención institucional:** Las fechas y horas de entrega (`fecha_inicio`) y devolución (`fecha_fin`) deben ubicarse estrictamente de **lunes a viernes entre las 08:00 y las 20:00** (zona horaria institucional `America/Lima`, inicio máximo 19:30), excluyendo fines de semana y **feriados de diciembre** (**8 de diciembre** – Inmaculada Concepción, **9 de diciembre** – Batalla de Ayacucho y **25 de diciembre** – Navidad) (`Reserva._validar_horario_atencion`). Se rechaza cualquier solicitud en fin de semana, feriado o fuera del horario de ventanilla con `409 Conflict`. Se permiten reservas multidía (p. ej. de viernes 15:00 a lunes 15:00) siempre que ambos extremos caigan dentro del horario hábil.
-- **Día colchón entre reservas/préstamos (`dias_habiles_colchon`):**
-  - **Equipos de alto valor (uso exclusivo dentro de la infraestructura):** tienen `dias_habiles_colchon = 0` (no salen del campus y no requieren día colchón).
-  - **Libros y material llevable (préstamo a domicilio):** tienen `dias_habiles_colchon >= 1` (por defecto `1` día hábil), sumado tras `fecha_fin` mediante `sumar_dias_habiles` (saltando fines de semana y feriados de diciembre: 8, 9 y 25 de diciembre).
+- **Día colchón entre reservas/préstamos (`dias_habiles_colchon`, rango `0..7`, default `0` en dominio):**
+  - **Equipos de alto valor (uso exclusivo dentro de la infraestructura):** se configuran con `dias_habiles_colchon = 0` (no salen del campus y no requieren día colchón).
+  - **Libros y material llevable (préstamo a domicilio):** se configuran con `dias_habiles_colchon >= 1` (en `db/seed.sql`, los libros tienen `1` día hábil), sumado tras `fecha_fin` mediante `sumar_dias_habiles` (saltando fines de semana y feriados de diciembre: 8, 9 y 25 de diciembre).
 - **Duración de la reserva:**
   - Duración mínima de **1 hora** (`duracion >= timedelta(hours=1)`).
   - Duración máxima de **7 días** (`duracion <= timedelta(days=7)`).
@@ -41,9 +41,10 @@
   - Anticipación máxima permitida: **30 días** respecto a `fecha_inicio`.
 - **Superposición y unicidad:** Dos reservas se superponen cuando `inicio_A < fin_B` y `inicio_B < fin_A` (`se_superpone_con`). Un mismo usuario no puede tener dos reservas activas superpuestas para el mismo recurso (`409 Conflict`).
 
-### Política 2: Autoconfirmación vs. Lista de Espera (`PENDIENTE`)
-- **Horario libre:** Si ninguna reserva `CONFIRMADA` se superpone con el horario pedido, la reserva pasa a `EstadoReserva.CONFIRMADA` inmediatamente al crearse (`201 Created`).
-- **Horario ocupado por otro usuario:** Si ya existe una reserva `CONFIRMADA` en ese rango, la nueva reserva se guarda en estado `EstadoReserva.PENDIENTE` (en lista de espera) e informa al usuario en pantalla que su solicitud será priorizada según su reputación.
+### Política 2: Autoconfirmación, Rechazo de Cruce (`409`) y Lista de Espera (`PENDIENTE`)
+- **Conflicto con préstamo en curso o reserva confirmada:** Si el rango solicitado (más `dias_habiles_colchon`) se cruza con un préstamo en curso (`POR_ENTREGAR`, `ENTREGADO`, `VENCIDO`, o si existe una devolución vencida pendiente) o con una reserva `CONFIRMADA`, el sistema **rechaza la solicitud con `409 Conflict`**.
+- **Horario libre con recurso `DISPONIBLE`:** Si no hay conflictos y el recurso está `DISPONIBLE`, la reserva pasa a `EstadoReserva.CONFIRMADA` inmediatamente al crearse (`201 Created`).
+- **Horario libre con recurso `EN_USO`:** Si no hay conflictos con reservas confirmadas ni préstamos en curso pero el recurso figura `EN_USO`, la nueva reserva se guarda en estado `EstadoReserva.PENDIENTE` (en lista de espera) e informa al usuario en pantalla que su solicitud será priorizada según su reputación al liberarse el recurso.
 
 ### Política 3: Priorización en Cola de Espera por Reputación
 El servicio `AlgoritmoPrioridadService.ordenar_cola_espera(reservas, puntajes_reputacion)`:
@@ -52,9 +53,9 @@ El servicio `AlgoritmoPrioridadService.ordenar_cola_espera(reservas, puntajes_re
    - **Criterio 1 (Reputación):** Va primero quien tenga mayor puntaje en `identidad_reputacion` (por ejemplo, un usuario con 850 pts supera a uno con 500 pts aunque haya reservado después). Si un usuario no tiene puntaje registrado, se asume el valor base de `500`.
    - **Criterio 2 (Antigüedad / FIFO):** A igual puntaje de reputación, tiene prioridad quien solicitó el horario más temprano.
 
-### Política 4: Promoción Automática en Cancelación y Reglas de Acceso
-- Tanto el titular de la reserva como el personal de gestión pueden cancelar una reserva (`PENDIENTE` o `CONFIRMADA`).
-- Si la reserva cancelada estaba `CONFIRMADA`, el sistema ejecuta automáticamente la promoción de la cola de espera para que el horario liberado pase al primer candidato elegible por reputación sin necesidad de intervención manual.
+### Política 4: Cancelación, Promoción Automática al Liberarse el Recurso y Reglas de Acceso
+- Tanto el titular de la reserva como el personal de gestión pueden cancelar una reserva (`PENDIENTE` o `CONFIRMADA`) mediante `cancelar_reserva` (solo cambia esa reserva a `CANCELADA`).
+- Cuando un recurso se libera tras devolverse, cancelarse o expirar un préstamo, `PrestamoService` invoca `ReservaService.resolver_pendientes_por_recurso`: el sistema ordena la cola `PENDIENTE` por reputación y promueve automáticamente a los candidatos elegibles sin cruces (o cancela las pendientes si el recurso pasó a `MANTENIMIENTO` o `FUERA_DE_SERVICIO`).
 - **Filtro de elegibilidad en promoción (Spec 006):** Durante la promoción automática, el sistema consulta `_es_usuario_elegible(candidata.usuario_id)` y **salta automáticamente** a cualquier candidato que tenga una sanción bloqueante activa no cubierta por excepción académica, promoviendo al siguiente en la lista.
 - Solo `GESTOR_ALMACEN` y `ADMINISTRADOR_SISTEMA` pueden confirmar manualmente reservas pendientes o iniciar el préstamo (`POST /reservas/{id}/prestamo`).
 
@@ -89,7 +90,7 @@ El servicio `AlgoritmoPrioridadService.ordenar_cola_espera(reservas, puntajes_re
 
 ### Capa de Dominio (`contexts/reservas/domain/`)
 - **`entities/reserva.py` (`Reserva`)**:
-  - `Reserva.crear(...)`: Valida horario hábil institucional (Lunes a Viernes 08:00 a 20:00 UTC), duración mínima (1h) y máxima (7d), e inicializa el estado en `PENDIENTE`. `__post_init__` valida que `fecha_fin > fecha_inicio`.
+  - `Reserva.crear(...)`: Valida horario hábil institucional (Lunes a Viernes 08:00 a 20:00 en `America/Lima`, inicio máximo 19:30, sin feriados de diciembre 8, 9 y 25), duración mínima (1h) y máxima (7d), e inicializa el estado en `PENDIENTE`. `__post_init__` valida que `fecha_fin > fecha_inicio`.
   - `confirmar(fecha_actual)`: Verifica que esté `PENDIENTE` y vigente en el instante evaluado (`esta_vigente(fecha_actual)`), y cambia el estado a `CONFIRMADA`.
   - `cancelar()`: Impide cancelar una reserva `CANCELADA`, `VENCIDA` o `CONVERTIDA` y pasa el estado a `CANCELADA`.
   - `vencer()`: Pasa de `PENDIENTE` o `CONFIRMADA` a `VENCIDA` (rechaza estados terminales `CANCELADA`, `VENCIDA` y `CONVERTIDA`).
@@ -102,19 +103,19 @@ El servicio `AlgoritmoPrioridadService.ordenar_cola_espera(reservas, puntajes_re
 ### Capa de Aplicación (`contexts/reservas/application/`)
 - **`reserva_service.py` (`ReservaService`)**:
   - Desacople DDD mediante `RecursoApplicationService` inyectado como `catalogo_service`.
-  - `crear_reserva(datos, ahora=None)`: Valida estado del recurso, ventana de creación (no pasado con 5 min de tolerancia, máx. 30 días de anticipación), superposición con el mismo usuario y confirma o encola en `PENDIENTE`.
-  - `cancelar_reserva(id_reserva)`: Cancela la reserva y promueve automáticamente al mejor candidato elegible saltando sancionados.
+  - `crear_reserva(datos, ahora=None)`: Valida estado del recurso, ventana de creación (no pasado con 5 min de tolerancia, máx. 30 días de anticipación), conflicto con préstamos en curso (`_verificar_conflicto_prestamos_en_curso`), superposición con reservas confirmadas (con `dias_habiles_colchon`) y confirma (si `DISPONIBLE`) o encola en `PENDIENTE` (si `EN_USO`).
+  - `cancelar_reserva(id_reserva)`: Cancela la reserva solicitada.
+  - `resolver_pendientes_por_recurso(id_recurso, estado_recurso_actual)`: Invocada desde `PrestamoService` cuando cambia la disponibilidad del recurso; promueve la cola `PENDIENTE` por reputación saltando sancionados o cancela pendientes si el recurso queda inhabilitado.
   - `convertir_a_prestamo(id_reserva, ahora=None)`: Sincroniza vencimientos, valida ventana operativa `inicio - 1h <= ahora <= min(inicio + 30m, fin)` y delega en `PrestamoService`.
-  - Sincronización automática en consultas (`listar_reservas_usuario`, `listar_todas_reservas`, `obtener_cola_espera`, `contar_reservas_activas_usuario`): transiciona `PENDIENTE → VENCIDA` (sin sanción) y `CONFIRMADA → VENCIDA` (con sanción única `INASISTENCIA_RESERVA`, sin promoción de cola).
+  - Sincronización automática en consultas (`obtener_por_usuario`, `obtener_todas`, `obtener_cola_espera`, `contar_reservas_activas_usuario`): transiciona `PENDIENTE → VENCIDA` (sin sanción) y `CONFIRMADA → VENCIDA` (con sanción única `INASISTENCIA_RESERVA`, sin promoción de cola).
 
 ### Capa de Presentación y Frontend
 - **`presentation/reserva_controller.py`**:
   - Endpoints `/reservas`, `/reservas/usuario/{id_usuario}`, `/reservas/recurso/{id_recurso}/cola`, `PATCH /reservas/{id}/confirmar`, `POST /reservas/{id}/prestamo` y `PATCH /reservas/{id}/cancelar`.
 - **`frontend/src/features/reservas/pages/MisReservasPage.jsx`**:
   - Formulario de solicitud (que lee `?recursoId=` si el usuario vino desde el catálogo), alerta informativa cuando una reserva queda en cola de espera por reputación, y tabla de acciones diferenciada por rol (`esGestion`).
-  - Función `formatearFechaNominalUTC` para neutralizar desfases de zona horaria del navegador.
   - Opciones de recursos no operativos (`MANTENIMIENTO` / `FUERA_DE_SERVICIO`) deshabilitadas en el selector (`— (No disponible para reservas)`).
-  - Validaciones locales antes de envío (duración 1h a 7d, L–V 08:00 a 20:00) y texto informativo de políticas operativas.
+  - Validaciones locales antes de envío (duración 1h a 7d, L–V 08:00 a 20:00, inicio máx. 19:30) y texto informativo de políticas operativas.
 
 ---
 

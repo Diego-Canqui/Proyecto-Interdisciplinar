@@ -13,31 +13,31 @@
    - Creación de nuevos recursos institucionales (equipos de cómputo, multimedia, laboratorio y libros).
    - Búsqueda por texto libre (`filtro`) que filtra por nombre, descripción o categoría.
    - Actualización de los datos del recurso y su ficha técnica (`PUT /recursos/{id_recurso}`).
-2. **Ficha Técnica como Value Object (`FichaTecnica`):**
-   - Cada recurso almacena sus especificaciones físicas: `marca`, `modelo`, `numero_serie` (único en base de datos), `color`, `estado_fisico` y `foto_url`.
-   - Endpoint específico para consultar la ficha técnica detallada (`GET /recursos/{id_recurso}/ficha-tecnica`).
+2. **Ficha Técnica adaptable como Value Object (`FichaTecnica`, Spec 009):**
+   - Cada recurso almacena atributos físicos opcionales (`marca`, `modelo`, `numero_serie` con restricción `UNIQUE` nullable, `color`), atributos requeridos (`estado_fisico`, `foto_url`) y un campo JSON flexible **`especificaciones`** adaptado a la categoría (por ejemplo, Autor/Editorial/ISBN/Edición para libros; Procesador/RAM/Almacenamiento para cómputo).
+   - Endpoint específico para consultar la ficha técnica detallada (`GET /recursos/{id_recurso}/ficha-tecnica`), que además expone **`disponible_desde`** cuando el recurso está `EN_USO` (calculado con `dias_habiles_colchon` y feriados).
 3. **Control de Disponibilidad y Estados Operativos (`EstadoRecurso`):**
    - Consulta de disponibilidad inmediata (`GET /recursos/{id_recurso}/disponibilidad`).
    - Cambio de estado operativo (`PATCH /recursos/{id_recurso}/estado`) entre `DISPONIBLE`, `EN_USO`, `MANTENIMIENTO` y `FUERA_DE_SERVICIO`.
 4. **Interfaz de usuario (`/recursos`):**
-   - Buscador con filtro en tiempo real, listado de tarjetas con insignias de color según el estado, panel lateral de ficha técnica con fotografía, enlace directo para reservar el recurso (`/reservas?recursoId=...`) disponible exclusivamente para roles solicitantes (oculto para roles de gestión por segregación de funciones, Spec 006), formulario de alta de recursos y selector de cambio de estado para personal de gestión.
+   - Buscador con filtro en tiempo real, listado de tarjetas con insignias de color según el estado, vista maestro-detalle con pestañas (**Ficha técnica** e **Historial de préstamos del recurso** para gestión, vía `GET /prestamos/recursos/{id_recurso}/historial`), formulario de alta/edición adaptable por categoría (ocultando marca/modelo/serie/color para libros), selector de cambio de estado para gestión y enlace directo para reservar (`/reservas?recursoId=...`) exclusivo para solicitantes (Spec 006).
 
 
 ---
 
 ## 2. Políticas y Reglas de Negocio del Módulo
 
-### Política 1: Integridad de Datos y Ficha Técnica Obligatoria
-- Ningún recurso puede crearse sin una `FichaTecnica` válida (`ficha_tecnica.es_valida()`, validada en `RecursoApplicationService.crear_recurso`; si no lo es, el endpoint responde `400`). Hoy `nombre` y `categoria` son obligatorios solo como campos requeridos del DTO (pueden llegar como cadena vacía): validarlos en el dominio es una mejora pendiente.
-- En la ficha técnica son obligatorios: `marca`, `modelo`, `numero_serie` y `estado_fisico` (no pueden ser cadenas vacías).
-- El `numero_serie` tiene restricción `UNIQUE` en la tabla `catalogo.recursos` para impedir duplicar el mismo bien físico.
-- **Política de día colchón (`dias_habiles_colchon`, rango `0..7`):**
+### Política 1: Integridad de Datos y Ficha Técnica Adaptable (Spec 009)
+- Ningún recurso puede crearse sin una `FichaTecnica` válida (`ficha_tecnica.es_valida()`, validada en `RecursoApplicationService.crear_recurso`; si no lo es, el endpoint responde `400`).
+- En la ficha técnica:
+  - Son **obligatorios**: `estado_fisico` (no vacío) y `especificaciones` (objeto `dict` persistido como JSON en `catalogo.recursos`; `foto_url` también es requerido en DTO/BD, pudiendo ser cadena vacía).
+  - Son **opcionales**: `marca`, `modelo`, `numero_serie` y `color` (`str | None = None`, normalizando cadenas vacías a `None`), pensados para que categorías como **Libro** no exijan datos de hardware.
+- El `numero_serie` conserva restricción `UNIQUE` nullable en `catalogo.recursos` para impedir duplicar el mismo bien físico cuando aplica.
+- **Política de día colchón (`dias_habiles_colchon`, rango `0..7`, por defecto `0` en dominio):**
   - `0`: recursos de alto valor (cómputo, multimedia, laboratorio) cuyo préstamo es de **uso exclusivo dentro de la infraestructura** de la institución (sin día colchón).
-  - `1+`: recursos de **préstamo a domicilio** (libros y material llevable), que reservan un margen de días hábiles (lunes a viernes, excluyendo feriados de diciembre: 8, 9 y 25 de diciembre) tras cada préstamo o reserva.
-
-### Limitación conocida: criterios de inspección por tipo de recurso
-- El catálogo todavía no expone qué se debe inspeccionar de cada recurso. El checklist de entrega de `prestamos` usa 4 casillas fijas (carcasa, pantalla, cables/cargador, nº de serie), pensadas para equipos de cómputo, y también aparecen al entregar un libro.
-- **Tarea futura (catálogo + préstamos):** añadir a la ficha (`FichaTecnica`/`RecursoDTO`) una lista de criterios de inspección según la categoría (`Cómputo`, `Multimedia`, `Laboratorio`, `Libros`) para que el frontend de `prestamos` genere las casillas dinámicamente.
+  - `1+`: recursos de **préstamo a domicilio** (como los libros en `db/seed.sql`, configurados con `1`), que reservan un margen de días hábiles (lunes a viernes, excluyendo feriados de diciembre: 8, 9 y 25 de diciembre) tras cada préstamo o reserva.
+- **Cálculo de `disponible_desde`:** En `GET /recursos` y `GET /recursos/{id}/ficha-tecnica`, cuando un recurso está `EN_USO`, el controlador consulta a `PrestamoService.obtener_disponible_desde_recurso` y suma `dias_habiles_colchon` en zona `America/Lima` (saltando fines de semana y feriados) para informar la próxima fecha disponible.
+- **Criterios de inspección por categoría (Spec 009):** Los checklists dinámicos de entrega ya están implementados en el contexto `prestamos` (`plantilla_checklist.py`, 5 plantillas según la categoría del recurso expuesta por `RecursoApplicationService`).
 
 ### Política 2: Ciclo de Estados Operativos (`EstadoRecurso`)
 Todo recurso se encuentra siempre en uno de estos 4 estados:
@@ -54,9 +54,10 @@ Todo recurso se encuentra siempre en uno de estos 4 estados:
 - **Ventana de inicio de préstamo:** La conversión de reserva confirmada en préstamo se realiza dentro de la ventana `fecha_inicio - 1 hora <= ahora <= min(fecha_inicio + 30 minutos, fecha_fin)` (`409 Conflict` fuera de ventana).
 - **Transiciones automáticas desde el contexto `prestamos`:**
   - Cuando un gestor convierte una reserva en préstamo (`PrestamoService.solicitar_prestamo`), verifica que el recurso esté en catálogo y lo pasa a **`EN_USO`**.
-  - Cuando se procesa la devolución (`PrestamoService.procesar_devolucion`):
-    - Si no se detectaron daños (`danos_detectados == False`): el recurso vuelve a **`DISPONIBLE`** y la garantía asociada se libera automáticamente (`LIBERADA` con `fecha_liberacion`).
-    - Si se detectaron daños físicos (`danos_detectados == True`): el recurso pasa automáticamente a **`MANTENIMIENTO`** y la garantía queda retenida (`RETENIDA`).
+  - Cuando se procesa la devolución (`PrestamoService.procesar_devolucion_detallada`):
+    - Si `tipo_dano == NINGUNO`: el recurso vuelve a **`DISPONIBLE`** y la garantía asociada se libera automáticamente (`LIBERADA` con `fecha_liberacion`).
+    - Si `tipo_dano == DANO_PARCIAL`: el recurso pasa automáticamente a **`MANTENIMIENTO`** y la garantía queda retenida (`RETENIDA`).
+    - Si `tipo_dano == DANO_TOTAL`: el recurso pasa automáticamente a **`FUERA_DE_SERVICIO`** y la garantía queda retenida (`RETENIDA`).
   - Cuando un préstamo en estado `POR_ENTREGAR` (aún no entregado físicamente) es cancelado en ventanilla (`PrestamoService.cancelar_prestamo`), el recurso vuelve automáticamente de `EN_USO` a **`DISPONIBLE`** sin penalizar la reputación (Spec 006). Si el préstamo `POR_ENTREGAR` expira automáticamente por inasistencia (Spec 010), pasa a `CANCELADO` y solo libera el recurso a **`DISPONIBLE`** si este se encuentra en `EN_USO` (sin sobrescribir `MANTENIMIENTO` ni `FUERA_DE_SERVICIO`).
 
 ---
@@ -71,7 +72,7 @@ Todo recurso se encuentra siempre en uno de estos 4 estados:
   - `actualizar_estado(nuevo_estado: EstadoRecurso)`: Valida (`TypeError`) que sea un `EstadoRecurso` y actualiza la entidad.
   - La validación de que `nombre`, `categoria` y la ficha sean válidos se hace en `RecursoApplicationService.crear_recurso` (con `FichaTecnica.es_valida()`).
 - **`value_objects/ficha_tecnica.py` (`FichaTecnica`)**:
-  - Value Object inmutable (`@dataclass(frozen=True)`) con el método `es_valida()` que exige `marca`, `modelo`, `numero_serie` y `estado_fisico`.
+  - Value Object inmutable (`@dataclass(frozen=True)`) con `marca`, `modelo`, `numero_serie` y `color` opcionales (normalizados a `None`), `estado_fisico`, `foto_url` y `especificaciones: dict`. Su método `es_valida()` exige `estado_fisico` no vacío y `especificaciones` de tipo `dict`.
 - **`enums/estado_recurso.py` (`EstadoRecurso`)**:
   - Define los 4 estados: `DISPONIBLE`, `EN_USO`, `MANTENIMIENTO`, `FUERA_DE_SERVICIO`.
 - **`repositories/recurso_repository.py` (`RecursoRepository`)**:
@@ -91,6 +92,6 @@ Todo recurso se encuentra siempre en uno de estos 4 estados:
 ### Capa de Presentación y Frontend
 - **`presentation/recurso_controller.py`**:
   - `GET /recursos` (búsqueda), `POST /recursos` (crear), `GET /recursos/{id}/disponibilidad`, `GET /recursos/{id}/ficha-tecnica`, `PUT /recursos/{id}` y `PATCH /recursos/{id}/estado`.
-- **`frontend/src/features/catalogo/pages/BuscarRecursosPage.jsx`**:
-  - Carga el catálogo y el perfil del usuario. Si el usuario tiene rol `GESTOR_ALMACEN` o `ADMINISTRADOR_SISTEMA`, habilita el formulario **"Registrar nuevo recurso"** y el selector **"Cambiar estado operativo"**, y oculta el bloque de solicitud de reserva por segregación de funciones. Para usuarios con rol solicitante (`!esGestion`), muestra el botón «Solicitar Reserva de este Recurso» que redirige a `/reservas?recursoId=...` cuando el recurso está en `DISPONIBLE` o `EN_USO` (indicando una nota si está en uso sobre fechas futuras / lista de espera), y muestra alerta de aviso si está en `MANTENIMIENTO` o `FUERA_DE_SERVICIO` (Spec 007).
+- **`frontend/src/features/catalogo/pages/BuscarRecursosPage.jsx`** y **`components/HistorialRecursoPanel.jsx`**:
+  - Carga el catálogo y el perfil del usuario. Si el usuario tiene rol `GESTOR_ALMACEN` o `ADMINISTRADOR_SISTEMA`, habilita el formulario **"Registrar nuevo recurso"** (con `especificaciones` sugeridas por categoría y ocultación de marca/modelo/serie/color para `Libro`), el selector **"Cambiar estado operativo"** y la pestaña **Historial de préstamos** del recurso (`GET /prestamos/recursos/{id}/historial`), y oculta el bloque de solicitud de reserva por segregación de funciones. Para usuarios con rol solicitante (`!esGestion`), muestra el botón «Solicitar Reserva de este Recurso» que redirige a `/reservas?recursoId=...` cuando el recurso está en `DISPONIBLE` o `EN_USO` (indicando `disponible_desde` si está en uso), y muestra alerta de aviso si está en `MANTENIMIENTO` o `FUERA_DE_SERVICIO` (Spec 007 / Spec 009).
 

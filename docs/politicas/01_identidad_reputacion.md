@@ -10,9 +10,9 @@
 ## 1. Qué se implementó en este contexto
 
 1. **Registro e inicio de sesión seguro:**
-   - Creación de usuarios con validación de fortaleza de contraseña (mínimo 8 caracteres, mayúscula, minúscula y dígito), correo único y asignación de rol inicial (`ESTUDIANTE` por defecto) y perfil de reputación en 500 puntos.
+   - Creación de usuarios con validación de fortaleza de contraseña (mínimo 8 caracteres, mayúscula, minúscula y dígito), correo único y asignación de rol inicial (`ESTUDIANTE` por defecto). El perfil de reputación se inicializa en 500 puntos bajo demanda (creación perezosa al consultarlo o al registrar el primer evento de puntaje).
    - Autenticación con `bcrypt` y emisión de token JWT (`HS256`) que incluye el `sub` (ID del usuario) y la lista de `roles`.
-   - Rate limiting en los endpoints de autenticación para mitigar ataques de fuerza bruta.
+   - Rate limiting en los endpoints de autenticación para mitigar ataques de fuerza bruta (`5/minute`).
 2. **Motor de Reputación Dinámica:**
    - Cálculo de puntaje acotado entre **0 y 1000 puntos** (`PuntajeReputacion`).
    - Clasificación automática en 4 niveles (`NivelReputacion`): `BAJO`, `NORMAL`, `BUENO` y `EXCELENTE`.
@@ -22,8 +22,11 @@
    - Una sanción deja de bloquear sola cuando `fecha_fin <= ahora` (no hay tarea programada: la vigencia se evalúa al consultar) y existe el endpoint de amnistía mensual (`POST /reputacion/amnistia`).
 4. **Excepciones Académicas:**
    - Registro (`POST /reputacion/excepciones`) y anulación (`POST /reputacion/excepciones/{id}/anular`) de excepciones académicas justificadas por parte de gestión, validando `fecha_fin >= fecha_inicio` (Spec 007). Nacen activas (`activa = True`, sin flujo de aprobación/rechazo) y mientras estén vigentes cubren las sanciones de tipo `TARDANZA` e `INASISTENCIA_RESERVA` (nunca los daños).
-5. **Interfaz de usuario (`/login`, `/registro`, `/reputacion`):**
-   - Pantallas de autenticación y panel de consulta/gestión de reputación, sanciones y excepciones académicas adaptado según el rol del usuario.
+5. **Bitácora de Trazabilidad y Exportación CSV (Spec 011):**
+   - Tabla append-only `identidad_reputacion.movimientos_reputacion` que registra cada variación de puntaje (bonificaciones, sanciones, amnistía y `SALDO_INICIAL_HEREDADO` para cuentas heredadas con puntaje distinto de 500) con el recurso involucrado.
+   - Endpoints exclusivos de gestión para consultar movimientos por usuario y exportar CSV individual o global en UTF-8 con BOM y saneamiento anti-inyección de fórmulas.
+6. **Interfaz de usuario (`/login`, `/registro`, `/reputacion`, `/gestion-reputacion`, `/usuarios`):**
+   - Pantallas de autenticación, perfil personal de reputación, administración de usuarios y panel maestro-detalle de gestión de alumnos con pestañas de Reputación/Sanciones, Historial de Préstamos y Bitácora de Movimientos con exportación CSV.
 
 ---
 
@@ -39,9 +42,8 @@
   - **`BAJO`**: 0 a 299 puntos → hasta **1** operación simultánea.
 
 ### Política 2: Recompensas por Cumplimiento
-### Política 2: Recompensas por Cumplimiento
-- **Entrega / recogida puntual (`premiar_entrega_puntual`):** Suma **+10 puntos** (con tope 1000) cuando el usuario recoge el recurso en o antes de la fecha de inicio pactada.
-- **Devolución puntual (`premiar_devolucion_puntual`):** Suma **+10 puntos** (mismo método de dominio `premiar_puntualidad`, con tope 1000) cuando devuelve el recurso sin días de retraso y sin daños físicos.
+- **Entrega / recogida puntual (`premiar_entrega_puntual`):** Suma **+10 puntos** (con tope 1000) cuando el usuario recoge el recurso en o antes de la fecha de inicio pactada (`hoy.date() <= fecha_inicio.date()` en UTC).
+- **Devolución puntual (`premiar_devolucion_puntual`):** Suma **+10 puntos** (mismo método de dominio `premiar_puntualidad`, con tope 1000) cuando devuelve el recurso en o antes de la hora pactada (`fecha_devolucion_real <= fecha_fin` en UTC) y sin daños físicos (`NINGUNO`).
 - **Amnistía mensual (`POST /reputacion/amnistia`):** Suma **+25 puntos** (con tope 1000) solo a los perfiles de nivel `BAJO` (0–299 pts) que no tengan ninguna sanción aplicada en los últimos 30 días y recalcula su nivel. No desbloquea préstamos: solo recupera puntos.
 
 ### Política 3: Sanciones y Expiración Temporal
@@ -55,7 +57,7 @@ Toda sanción tiene una `fecha_fin` obligatoria (`NOT NULL`). Una sanción está
 | `INASISTENCIA_RESERVA` | −15 | $0 | 3 días |
 
 - El **retraso se calcula por días calendario en UTC** (`fecha_devolucion.date() - fecha_fin.date()`).
-- Desde la devolución en ventanilla (`prestamos`) se aplican automáticamente `TARDANZA` y `DANO_PARCIAL`. `INASISTENCIA_RESERVA` se aplica automáticamente una sola vez cuando expira un préstamo `POR_ENTREGAR` o una reserva `CONFIRMADA` sin recogida tras `min(fecha_inicio + 30 minutos, fecha_fin)` (y también puede registrarse manualmente), mientras que `DANO_TOTAL` se aplica manualmente por gestión (`POST /reputacion/sanciones`).
+- Desde la devolución en ventanilla (`prestamos`) se aplican automáticamente `TARDANZA`, `DANO_PARCIAL` y `DANO_TOTAL` (cuando `tipo_dano == DANO_TOTAL` con `monto_dano > 0`). `INASISTENCIA_RESERVA` se aplica automáticamente una sola vez cuando expira un préstamo `POR_ENTREGAR` o una reserva `CONFIRMADA` sin recogida tras `min(fecha_inicio + 30 minutos, fecha_fin)`. Todos los tipos de sanción también pueden registrarse manualmente por gestión (`POST /reputacion/sanciones`).
 
 ### Política 4: Bloqueo Operativo y Excepciones Académicas (Spec 007)
 - El **nivel de reputación no bloquea** por sí solo: únicamente fija la prioridad en la lista de espera y el cupo de operaciones simultáneas.
@@ -82,6 +84,12 @@ Toda sanción tiene una `fecha_fin` obligatoria (`NOT NULL`). Una sanción está
   - Protección de operaciones activas: se consulta a `ReservaService` y `PrestamoService`; si el usuario tiene reservas activas (`PENDIENTE` o `CONFIRMADA`) o préstamos en curso (`POR_ENTREGAR`, `ENTREGADO` o `VENCIDO`), se rechaza con `409 Conflict`.
   - Si procede, se eliminan en cascada sus excepciones académicas, perfil de reputación y sanciones asociadas.
 
+### Política 6: Bitácora de Trazabilidad de Reputación y Exportación CSV (Spec 011)
+- Toda variación real de puntaje (bonificaciones de entrega/devolución puntual, sanciones y amnistía mensual) se registra en la tabla append-only `identidad_reputacion.movimientos_reputacion` mediante `MovimientoReputacion` (entidad inmutable con puntaje anterior, puntaje nuevo, variación real acotada en `0..1000`, motivo y nombre del recurso obtenido vía `RecursoApplicationService`).
+- Si una cuenta ya tenía un puntaje heredado distinto de `500` antes de existir la bitácora, al primer movimiento se registra una sola vez un asiento `SALDO_INICIAL_HEREDADO` para mantener cuadre histórico.
+- El acceso a los movimientos y la exportación CSV (`GET /reputacion/usuarios/{usuario_id}/movimientos`, `GET /reputacion/usuarios/{usuario_id}/movimientos/csv` y `GET /reputacion/movimientos/csv`) es exclusivo de `GESTOR_ALMACEN` y `ADMINISTRADOR_SISTEMA`.
+- Los archivos CSV se exportan en UTF-8 con BOM y sanean valores que inicien con `=`, `+`, `-`, `@`, `\t` o `\r` para prevenir inyección de fórmulas en hojas de cálculo.
+
 ---
 
 ## 3. Guía de Código que debes dominar para la exposición
@@ -105,6 +113,8 @@ Toda sanción tiene una `fecha_fin` obligatoria (`NOT NULL`). Una sanción está
   - Value Object inmutable que valida el rango `0 <= puntos <= 1000` (`sumar_con_tope` y `restar`).
 - **`entities/excepcion_academica.py` (`ExcepcionAcademica`)**:
   - `es_vigente(ahora)` (comprueba `activa` y `fecha_inicio <= ahora <= fecha_fin`) y `anular()`. Exige `fecha_fin >= fecha_inicio` en `__post_init__`.
+- **`entities/movimiento_reputacion.py` (`MovimientoReputacion`)** y **`enums/tipo_movimiento_reputacion.py` (`TipoMovimientoReputacion`)**:
+  - Registro inmutable de trazabilidad (`BONIFICACION_ENTREGA_PUNTUAL`, `BONIFICACION_DEVOLUCION_PUNTUAL`, `SANCION`, `AMNISTIA_MENSUAL`, `SALDO_INICIAL_HEREDADO`).
 
 ### Capa de Aplicación (`contexts/identidad_reputacion/application/`)
 - **`reputacion_service.py` (`ReputacionService`)**:
@@ -125,7 +135,7 @@ Toda sanción tiene una `fecha_fin` obligatoria (`NOT NULL`). Una sanción está
   - `get_current_user`: Extrae y valida el JWT de la petición, verificando que la cuenta esté activa (`403` si `estado = False`).
   - `require_roles(*roles)`: Dependencia de FastAPI usada en todos los contextos para proteger endpoints exclusivos de `GESTOR_ALMACEN` y `ADMINISTRADOR_SISTEMA`.
 - **`presentation/usuario_controller.py`**: Endpoints bajo `/usuarios` (`POST`, `GET`, `PATCH /{id}/rol`, `PATCH /{id}/estado`, `DELETE /{id}`).
-- **`presentation/reputacion_controller.py` y `autenticacion_controller.py`**: Endpoints REST bajo `/reputacion` y `/auth`.
+- **`presentation/reputacion_controller.py` y `autenticacion_controller.py`**: Endpoints REST bajo `/reputacion` (incluyendo `/reputacion/usuarios/{id}/movimientos`, `/reputacion/usuarios/{id}/movimientos/csv` y `/reputacion/movimientos/csv`) y `/auth`.
 - **`frontend/src/features/identidad/pages/UsuariosPage.jsx`**: Pantalla de administración de usuarios con selector jerárquico de roles en el alta, cambio de rol inline, conmutador de estado activo/inactivo y eliminación con confirmación en dos pasos.
-- **`frontend/src/features/identidad/pages/GestionReputacionPage.jsx`**: Vista de gestión donde el gestor o administrador aplica sanciones (`TARDANZA`, `INASISTENCIA_RESERVA`, `DANO_PARCIAL`, `DANO_TOTAL`), registra o anula excepciones académicas y ejecuta amnistías mensuales.
+- **`frontend/src/features/identidad/pages/GestionReputacionPage.jsx`**: Vista maestro-detalle de gestión donde el gestor o administrador aplica sanciones (`TARDANZA`, `INASISTENCIA_RESERVA`, `DANO_PARCIAL`, `DANO_TOTAL`), registra o anula excepciones académicas, ejecuta amnistías mensuales, consulta el historial de préstamos del alumno y revisa/exporta la bitácora de movimientos en CSV (individual y global).
 
