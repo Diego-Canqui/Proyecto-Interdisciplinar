@@ -31,6 +31,9 @@
 - Ningún recurso puede crearse sin una `FichaTecnica` válida (`ficha_tecnica.es_valida()`, validada en `RecursoApplicationService.crear_recurso`; si no lo es, el endpoint responde `400`). Hoy `nombre` y `categoria` son obligatorios solo como campos requeridos del DTO (pueden llegar como cadena vacía): validarlos en el dominio es una mejora pendiente.
 - En la ficha técnica son obligatorios: `marca`, `modelo`, `numero_serie` y `estado_fisico` (no pueden ser cadenas vacías).
 - El `numero_serie` tiene restricción `UNIQUE` en la tabla `catalogo.recursos` para impedir duplicar el mismo bien físico.
+- **Política de día colchón (`dias_habiles_colchon`, rango `0..7`):**
+  - `0`: recursos de alto valor (cómputo, multimedia, laboratorio) cuyo préstamo es de **uso exclusivo dentro de la infraestructura** de la institución (sin día colchón).
+  - `1+`: recursos de **préstamo a domicilio** (libros y material llevable), que reservan un margen de días hábiles (lunes a viernes, excluyendo feriados de diciembre: 8, 9 y 25 de diciembre) tras cada préstamo o reserva.
 
 ### Limitación conocida: criterios de inspección por tipo de recurso
 - El catálogo todavía no expone qué se debe inspeccionar de cada recurso. El checklist de entrega de `prestamos` usa 4 casillas fijas (carcasa, pantalla, cables/cargador, nº de serie), pensadas para equipos de cómputo, y también aparecen al entregar un libro.

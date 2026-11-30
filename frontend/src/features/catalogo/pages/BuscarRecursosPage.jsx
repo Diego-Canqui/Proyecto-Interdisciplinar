@@ -354,7 +354,7 @@ function FormularioRecurso({
               }
             />
             <span className="campo__ayuda">
-              0 = rotación inmediata (libros/accesorios). 1+ = días hábiles de revisión entre reservas (equipos complejos).
+              0 = uso exclusivo dentro de la infraestructura (equipos de alto valor, sin colchón). 1+ = préstamo a domicilio con días hábiles de colchón tras cada devolución (libros/material llevable).
             </span>
           </div>
         </div>
@@ -855,9 +855,13 @@ export default function BuscarRecursosPage() {
                       <h3 style={{ fontSize: "1.05rem", margin: "0 0 0.25rem 0" }}>{r.nombre}</h3>
                       <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--texto-secundario, #64748b)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
                         <span>{r.categoria}</span>
-                        {r.dias_habiles_colchon > 0 && (
-                          <span className="insignia insignia--aviso" title="Margen hábil de revisión/alistamiento tras cada reserva">
+                        {r.dias_habiles_colchon > 0 ? (
+                          <span className="insignia insignia--aviso" title="Préstamo a domicilio: margen hábil de colchón tras cada devolución (lunes a viernes, sin feriados)">
                             Colchón: {formatearTextoColchon(r.dias_habiles_colchon)}
+                          </span>
+                        ) : (
+                          <span className="insignia insignia--neutra" title="Uso exclusivo dentro de la infraestructura de la institución (sin día colchón)">
+                            Solo en infraestructura
                           </span>
                         )}
                       </p>
@@ -952,9 +956,13 @@ export default function BuscarRecursosPage() {
                     <strong>Descripción:</strong>
                     <p style={{ margin: "0.25rem 0 0" }}>{fichaTecnica.descripcion}</p>
                   </div>
-                  {fichaTecnica.dias_habiles_colchon > 0 && (
+                  {fichaTecnica.dias_habiles_colchon > 0 ? (
                     <div className="alerta alerta--aviso" role="status" style={{ fontSize: "0.875rem", margin: 0 }}>
-                      🛠️ Requiere <strong>{formatearTextoColchon(fichaTecnica.dias_habiles_colchon)}</strong> de revisión/alistamiento después de cada préstamo o reserva (lunes a viernes).
+                      📚 Préstamo a domicilio: aplica <strong>{formatearTextoColchon(fichaTecnica.dias_habiles_colchon)}</strong> de colchón después de cada préstamo o reserva (lunes a viernes, excluyendo feriados).
+                    </div>
+                  ) : (
+                    <div className="alerta alerta--info" role="status" style={{ fontSize: "0.875rem", margin: 0 }}>
+                      🏛️ Préstamo de uso exclusivo dentro de la infraestructura de la institución (no sale del campus; sin día colchón).
                     </div>
                   )}
                   {camposFichaInformados.length > 0 && (

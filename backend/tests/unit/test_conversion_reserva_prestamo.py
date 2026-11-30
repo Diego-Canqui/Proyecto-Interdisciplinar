@@ -20,6 +20,7 @@ from prestamos_recursos.contexts.reservas.domain.enums.estado_reserva import Est
 from prestamos_recursos.contexts.reservas.domain.services.algoritmo_prioridad_service import (
     AlgoritmoPrioridadService,
 )
+from prestamos_recursos.shared.calendario import es_dia_habil
 
 
 class FakeReservaRepository:
@@ -382,7 +383,7 @@ def _horario_futuro(horas_inicio: float = 24, duracion_horas: float = 2):
     candidato = (ahora + timedelta(hours=horas_inicio)).replace(
         hour=15, minute=0, second=0, microsecond=0
     )
-    while candidato.weekday() >= 5:
+    while not es_dia_habil(candidato):
         candidato += timedelta(days=1)
     return candidato, candidato + timedelta(hours=duracion_horas)
 
@@ -974,7 +975,7 @@ def test_limite_operaciones_simultaneas_por_nivel(nivel, limite):
     fechas_habiles = []
     candidato = inicio
     while len(fechas_habiles) < limite + 1:
-        if candidato.weekday() < 5:
+        if es_dia_habil(candidato):
             fechas_habiles.append(candidato)
         candidato += timedelta(days=1)
 
@@ -1024,7 +1025,7 @@ def test_limite_operaciones_suma_reservas_activas_y_prestamos_en_curso():
 
     # 2da reserva supera el límite de 2 operaciones activas simultáneas
     siguiente_dia = inicio + timedelta(days=1)
-    while siguiente_dia.weekday() >= 5:
+    while not es_dia_habil(siguiente_dia):
         siguiente_dia += timedelta(days=1)
 
     datos2 = CrearReservaDTO(
