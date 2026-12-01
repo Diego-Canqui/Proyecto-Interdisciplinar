@@ -11,7 +11,7 @@ erDiagram
     USUARIO ||--o{ RESERVA : "solicita (1 a N)"
     RECURSO ||--o{ RESERVA : "es reservado en (1 a N)"
 
-    RESERVA ||--o| PRESTAMO : "se convierte en (1 a 1, al entregar)"
+    RESERVA ||--o| PRESTAMO : "se convierte en 1 a 1 (0 si se cancela)"
     USUARIO ||--o{ PRESTAMO : "recibe (1 a N)"
     RECURSO ||--o{ PRESTAMO : "se presta en (1 a N)"
 
